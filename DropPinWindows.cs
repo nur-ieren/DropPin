@@ -101,8 +101,6 @@ namespace nur_ieren
 
         private void OnGUI()
         {
-            EditorGUILayout.HelpBox(
-                "1. 登録したいツールを開いておく\n" +
             // 上段: 左に更新ボタン(短め)、右端に言語切り替え
             using (new EditorGUILayout.HorizontalScope())
             {
