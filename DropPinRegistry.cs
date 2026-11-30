@@ -44,6 +44,8 @@ namespace nur_ieren
             {
                 cached = value ? 0 : 1;
                 EditorPrefs.SetString(Key, value ? "JP" : "EN");
+                // 右クリックメニュー等のラベルも切り替える(GUI 描画中を避けて次のタイミングで)
+                EditorApplication.delayCall += () => DropPinRegistry.SyncMenus(DropPinRegistry.LoadSorted());
             }
         }
 
@@ -200,7 +202,7 @@ namespace nur_ieren
         {
             UsesDynamicMenus = TrySyncDynamic(entries);
             // 動的に追加できたときは、生成スクリプト側の項目が重複しないよう空にする
-            WriteGeneratedMenus(UsesDynamicMenus ? new List<DropPinEntry>() : entries);
+            WriteGeneratedMenus(UsesDynamicMenus ? new List<DropPinEntry>() : entries, !UsesDynamicMenus);
         }
 
         private static void RemoveDynamic(MethodInfo remove)
@@ -210,6 +212,21 @@ namespace nur_ieren
                 try { remove.Invoke(null, new object[] { path }); } catch { }
             }
             dynamicPaths.Clear();
+        }
+
+        /// <summary>登録ウィンドウを開く項目(右クリックの DropPin 内は言語に合わせたラベル、nur_ieren メニューは「DropPin」固定)。</summary>
+        private static void AddRegisterItems(MethodInfo add)
+        {
+            Action open = () => DropPinRegisterWindow.Open();
+            Func<bool> always = () => true;
+
+            var contextPath = "GameObject/DropPin/" + DropPinLang.T("＋ ツールを登録...", "+ Register tool...");
+            var menuPath = "nur_ieren/DropPin";
+
+            add.Invoke(null, new object[] { contextPath, "", false, -900, open, always });
+            dynamicPaths.Add(contextPath);
+            add.Invoke(null, new object[] { menuPath, "", false, 0, open, always });
+            dynamicPaths.Add(menuPath);
         }
 
         private static bool TrySyncDynamic(List<DropPinEntry> entries)
@@ -246,6 +263,8 @@ namespace nur_ieren
                     dynamicPaths.Add(path);
                 }
 
+                AddRegisterItems(add);
+
                 // メニューバー側にも反映させる(なければ次に開いたときに反映される)
                 var update = typeof(EditorUtility).GetMethod("Internal_UpdateAllMenus", StaticAny);
                 if (update != null) update.Invoke(null, null);
@@ -259,7 +278,7 @@ namespace nur_ieren
         }
 
         /// <summary>(予備)動的メニューが使えない場合のみ、ツールごとの項目を持つスクリプトを生成する。</summary>
-        private static void WriteGeneratedMenus(List<DropPinEntry> entries)
+        private static void WriteGeneratedMenus(List<DropPinEntry> entries, bool includeRegister)
         {
             var sb = new StringBuilder();
             sb.Append("// 自動生成ファイル(DropPin)。直接編集しないでください。\n");
@@ -278,6 +297,13 @@ namespace nur_ieren
                 sb.Append("        private static void Run" + i + "() { DropPinMenuBridge.Run(\"" + Esc(entries[i].windowType) + "\"); }\n\n");
                 sb.Append("        [MenuItem(\"GameObject/DropPin/" + Esc(unique) + "\", true)]\n");
                 sb.Append("        private static bool Validate" + i + "() { return DropPinMenuBridge.CanRun(); }\n\n");
+            }
+            if (includeRegister)
+            {
+                sb.Append("        [MenuItem(\"GameObject/DropPin/" + Esc(DropPinLang.T("＋ ツールを登録...", "+ Register tool...")) + "\", false, -900)]\n");
+                sb.Append("        private static void OpenRegisterFromContext() { DropPinRegisterWindow.Open(); }\n\n");
+                sb.Append("        [MenuItem(\"nur_ieren/" + Esc("DropPin") + "\", false, 0)]\n");
+                sb.Append("        private static void OpenRegisterFromMenu() { DropPinRegisterWindow.Open(); }\n\n");
             }
             sb.Append("    }\n}\n");
 

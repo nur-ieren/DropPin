@@ -6,20 +6,6 @@ using UnityEngine;
 
 namespace nur_ieren
 {
-    /// <summary>
-    /// 右クリックメニュー GameObject/DropPin/ の固定項目。
-    /// 登録済みツールの項目は DropPinMenus.generated.cs に自動生成される。
-    /// </summary>
-    public static class DropPinLauncher
-    {
-        // 登録項目は区切り線が入るよう、ツール項目(-998〜)から十分離す
-        [MenuItem("GameObject/DropPin/＋ ツールを登録...", false, -900)]
-        private static void OpenRegister()
-        {
-            DropPinRegisterWindow.Open();
-        }
-    }
-
     /// <summary>自動生成メニューから呼ばれる。登録済みツールを開いて、選択中のアバターを入れる。</summary>
     public static class DropPinMenuBridge
     {
@@ -50,10 +36,10 @@ namespace nur_ieren
     /// </summary>
     public class DropPinRegisterWindow : EditorWindow
     {
-        [MenuItem("nur_ieren/DropPin", false, 0)]
+        // メニュー項目は DropPinRegistry が動的に追加する
         public static void Open()
         {
-            var w = GetWindow<DropPinRegisterWindow>("DropPin 登録");
+            var w = GetWindow<DropPinRegisterWindow>("DropPin");
             w.minSize = new Vector2(400f, 380f);
             w.RefreshWindows();
         }
