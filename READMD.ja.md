@@ -28,6 +28,18 @@ C#ファイルをUnityプロジェクト内の `Assets/nur_ieren/` に配置し�
 
 登録後はHierarchyでアバターを選択し、`GameObject > DropPin` からツールを起動すると、アバターが自動的に割り当てられます。
 
-## ライセンス
+## 作者
 
-[LICENSE](LICENSE) を参照してください。
+- nur_ieren
+- vor_ges
+
+## ライセンス
+ 
+このプロジェクトは [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0)（SPDX: `PolyForm-Noncommercial-1.0.0`）で提供します。
+ 
+- 個人利用、趣味、研究、教育機関・非営利団体・公的機関などでの**非営利目的**の利用・改変・再配布が可能です
+- 営利目的での利用（会社の業務での利用など）は許可されません
+- 再配布する場合は、ライセンスの条件（または上記 URL）と、下記の `Required Notice` の行を付けてください
+- OSI の定義する「オープンソース」ではなく、ソース公開型のライセンスです
+
+`Required Notice: Copyright (c) 2026 vor_ges and nur_ieren`
