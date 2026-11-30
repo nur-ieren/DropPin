@@ -23,8 +23,34 @@ namespace nur_ieren
     [Serializable]
     internal class DropPinRegistryData
     {
-        public List<DropPinEntry> entries = new List<DropPinEntry>(); // この並びがカスタム順
-        public int sortMode; // 0:最新順 1:名前順 2:カスタム順
+        public List<DropPinEntry> entries = new List<DropPinEntry>();
+        public int sortMode; // 0:最新順 1:名前順
+    }
+
+    /// <summary>UI の言語(JP / EN)。EditorPrefs に保存される。</summary>
+    public static class DropPinLang
+    {
+        private const string Key = "DropPin.Language";
+        private static int cached = -1; // 0:JP 1:EN
+
+        public static bool Japanese
+        {
+            get
+            {
+                if (cached < 0) cached = EditorPrefs.GetString(Key, "JP") == "EN" ? 1 : 0;
+                return cached == 0;
+            }
+            set
+            {
+                cached = value ? 0 : 1;
+                EditorPrefs.SetString(Key, value ? "JP" : "EN");
+            }
+        }
+
+        public static string T(string jp, string en)
+        {
+            return Japanese ? jp : en;
+        }
     }
 
     /// <summary>学習モードで見つかった「空欄」の候補。</summary>
@@ -47,8 +73,12 @@ namespace nur_ieren
 
         #region 保存・読み込み・並べ替え
 
-        public static readonly string[] SortLabels = { "最新順", "名前順", "カスタム順" };
-        public const int SortLatest = 0, SortName = 1, SortCustom = 2;
+        public const int SortLatest = 0, SortName = 1;
+
+        public static string[] SortLabels()
+        {
+            return new[] { DropPinLang.T("最新順", "Latest"), DropPinLang.T("名前順", "Name") };
+        }
 
         private static DropPinRegistryData LoadData()
         {
@@ -60,6 +90,7 @@ namespace nur_ieren
                     if (data != null)
                     {
                         if (data.entries == null) data.entries = new List<DropPinEntry>();
+                        if (data.sortMode != SortName) data.sortMode = SortLatest; // 以前のカスタム順は最新順として扱う
                         return data;
                     }
                 }
@@ -75,7 +106,7 @@ namespace nur_ieren
             SyncMenus(Sorted(data.entries, data.sortMode)); // 右クリックメニューの並びも同じ順にする
         }
 
-        /// <summary>保存されている並び(=カスタム順)のまま返す。</summary>
+        /// <summary>保存されている並びのまま返す。</summary>
         public static List<DropPinEntry> Load()
         {
             return LoadData().entries;
@@ -99,7 +130,7 @@ namespace nur_ieren
             {
                 case SortLatest: return list.OrderByDescending(e => e.createdTicks).ToList();
                 case SortName: return list.OrderBy(e => e.displayName ?? "", StringComparer.CurrentCultureIgnoreCase).ToList();
-                default: return new List<DropPinEntry>(list);
+                default: return list.OrderByDescending(e => e.createdTicks).ToList();
             }
         }
 
@@ -108,15 +139,6 @@ namespace nur_ieren
         {
             var data = LoadData();
             return Sorted(data.entries, data.sortMode);
-        }
-
-        /// <summary>ドラッグで並べ替えた結果を保存し、並べ替えをカスタム順に切り替える。</summary>
-        public static void SaveCustomOrder(List<DropPinEntry> ordered)
-        {
-            var data = LoadData();
-            data.entries = new List<DropPinEntry>(ordered);
-            data.sortMode = SortCustom;
-            SaveData(data);
         }
 
         /// <summary>同じツール(ウィンドウ型)は1件だけ保持し、再登録で上書きする(位置は維持)。</summary>
@@ -473,7 +495,7 @@ namespace nur_ieren
             var windowType = FindType(entry.windowType);
             if (windowType == null)
             {
-                EditorUtility.DisplayDialog("DropPin", "「" + entry.displayName + "」のウィンドウが見つかりません。導入されているか確認してください。", "OK");
+                EditorUtility.DisplayDialog("DropPin", DropPinLang.T("「" + entry.displayName + "」のウィンドウが見つかりません。導入されているか確認してください。", "Window for \"" + entry.displayName + "\" was not found. Make sure it is installed."), "OK");
                 return;
             }
 
@@ -489,11 +511,11 @@ namespace nur_ieren
                 try
                 {
                     if (!TrySet(window, entry.memberPath, selected, out error))
-                        EditorUtility.DisplayDialog("DropPin", "「" + entry.displayName + "」にアバターを入れられませんでした。\n" + error, "OK");
+                        EditorUtility.DisplayDialog("DropPin", DropPinLang.T("「" + entry.displayName + "」にアバターを入れられませんでした。\n", "Could not put the avatar into \"" + entry.displayName + "\".\n") + error, "OK");
                 }
                 catch (Exception e)
                 {
-                    EditorUtility.DisplayDialog("DropPin", "「" + entry.displayName + "」への代入中にエラーが出ました。\n" + e.Message, "OK");
+                    EditorUtility.DisplayDialog("DropPin", DropPinLang.T("「" + entry.displayName + "」への代入中にエラーが出ました。\n", "An error occurred while setting the avatar for \"" + entry.displayName + "\".\n") + e.Message, "OK");
                 }
                 window.Repaint();
             };

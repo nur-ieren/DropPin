@@ -103,41 +103,46 @@ namespace nur_ieren
         {
             EditorGUILayout.HelpBox(
                 "1. 登録したいツールを開いておく\n" +
-                "2. 下でそのツールを選び「学習開始」\n" +
-                "3. ツールの空欄にアバターを1回ドラッグ&ドロップ\n" +
-                "→ 変化した空欄を自動で検出して保存します。", MessageType.Info);
-
-            if (GUILayout.Button("開いているツール一覧を更新")) RefreshWindows();
+            // 上段: 左に更新ボタン(短め)、右端に言語切り替え
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button(DropPinLang.T("一覧を更新", "Refresh"), GUILayout.Width(90))) RefreshWindows();
+                GUILayout.FlexibleSpace();
+                var lang = GUILayout.Toolbar(DropPinLang.Japanese ? 1 : 0, new[] { "EN", "JP" }, GUILayout.Width(70));
+                if ((lang == 1) != DropPinLang.Japanese) DropPinLang.Japanese = lang == 1;
+            }
 
             if (windows.Count == 0)
             {
-                EditorGUILayout.HelpBox("登録できるツールのウィンドウが開かれていません。", MessageType.Warning);
+                EditorGUILayout.HelpBox(DropPinLang.T("登録できるツールのウィンドウが開かれていません。", "No tool windows are open to register."), MessageType.Warning);
             }
             else
             {
                 using (new EditorGUI.DisabledScope(learning))
                 {
-                    var newIndex = EditorGUILayout.Popup("ツール", Mathf.Max(index, 0), labels);
+                    var newIndex = EditorGUILayout.Popup(DropPinLang.T("ツール", "Tool"), Mathf.Max(index, 0), labels);
                     if (newIndex != index || string.IsNullOrEmpty(displayName))
                     {
                         index = newIndex;
                         displayName = windows[index].titleContent.text;
                     }
-                    displayName = EditorGUILayout.TextField("表示名", displayName);
+                    displayName = EditorGUILayout.TextField(DropPinLang.T("表示名", "Display name"), displayName);
 
-                    if (GUILayout.Button("学習開始", GUILayout.Height(28))) StartLearning(windows[index]);
+                    if (GUILayout.Button(DropPinLang.T("学習開始", "Start learning"), GUILayout.Height(28))) StartLearning(windows[index]);
                 }
             }
 
             if (learning)
             {
-                EditorGUILayout.HelpBox("学習中: 「" + target.titleContent.text + "」の空欄にアバターをドラッグ&ドロップしてください。", MessageType.None);
-                if (GUILayout.Button("キャンセル")) { learning = false; message = "キャンセルしました。"; }
+                EditorGUILayout.HelpBox(DropPinLang.T(
+                    "学習中: 「" + target.titleContent.text + "」の空欄にアバターをドラッグ&ドロップしてください。",
+                    "Learning: drag & drop the avatar into the field of \"" + target.titleContent.text + "\"."), MessageType.None);
+                if (GUILayout.Button(DropPinLang.T("キャンセル", "Cancel"))) { learning = false; message = DropPinLang.T("キャンセルしました。", "Cancelled."); }
             }
 
             if (pending != null && pending.Count > 0)
             {
-                EditorGUILayout.LabelField("候補が複数見つかりました。アバターを入れた空欄を選んでください:", EditorStyles.wordWrappedLabel);
+                EditorGUILayout.LabelField(DropPinLang.T("候補が複数見つかりました。アバターを入れた空欄を選んでください:", "Multiple candidates found. Select the field you put the avatar in:"), EditorStyles.wordWrappedLabel);
                 foreach (var c in pending.ToList())
                 {
                     var valueName = c.value != null ? c.value.name : "-";
@@ -155,95 +160,33 @@ namespace nur_ieren
             DrawRegisteredList();
         }
 
-        // ---- 登録済みリスト(並べ替え・ドラッグ) ----
-        private const float RowHeight = 24f;
-        private int dragIndex = -1;
-        private List<DropPinEntry> dragList;
-        private float listTop;
-
+        // ---- 登録済みリスト ----
         private void DrawRegisteredList()
         {
-            // 見出し行: 左に「登録済み」、右端に並べ替えのプルダウン
+            // 見出し行: 左に「登録済み」、右端に並べ替えのプルダウン(最新順 / 名前順)
             using (new EditorGUILayout.HorizontalScope())
             {
-                EditorGUILayout.LabelField("登録済み", EditorStyles.boldLabel);
+                EditorGUILayout.LabelField(DropPinLang.T("登録済み", "Registered"), EditorStyles.boldLabel);
                 GUILayout.FlexibleSpace();
                 var mode = DropPinRegistry.SortMode;
-                var newMode = EditorGUILayout.Popup(mode, DropPinRegistry.SortLabels, GUILayout.Width(100));
+                var newMode = EditorGUILayout.Popup(mode, DropPinRegistry.SortLabels(), GUILayout.Width(100));
                 if (newMode != mode) DropPinRegistry.SortMode = newMode;
             }
 
-            var id = GUIUtility.GetControlID(FocusType.Passive);
-            var list = dragList ?? DropPinRegistry.LoadSorted();
-
             scroll = EditorGUILayout.BeginScrollView(scroll);
-            for (int i = 0; i < list.Count; i++)
+            foreach (var entry in DropPinRegistry.LoadSorted())
             {
-                var entry = list[i];
-                var row = GUILayoutUtility.GetRect(0f, RowHeight, GUILayout.ExpandWidth(true));
-                if (i == 0 && Event.current.type != EventType.Layout) listTop = row.y;
-
-                var handle = new Rect(row.x + 2f, row.y, 20f, row.height);
-                var del = new Rect(row.xMax - 52f, row.y + 2f, 50f, row.height - 4f);
-                var label = new Rect(handle.xMax + 4f, row.y, del.x - handle.xMax - 8f, row.height);
-
-                if (Event.current.type == EventType.Repaint)
+                using (new EditorGUILayout.HorizontalScope())
                 {
-                    if (i == dragIndex) EditorGUI.DrawRect(row, new Color(0.3f, 0.55f, 0.95f, 0.25f));
-                    // 薄い横3本(ドラッグで並べ替えできる印)
-                    var line = new Color(0.62f, 0.62f, 0.62f, 0.55f);
-                    for (int k = 0; k < 3; k++)
-                        EditorGUI.DrawRect(new Rect(handle.x + 4f, handle.y + 7f + k * 4f, 12f, 1.5f), line);
-                }
-                EditorGUIUtility.AddCursorRect(handle, MouseCursor.Pan);
-
-                EditorGUI.LabelField(label, entry.displayName + "  →  " + entry.memberPath);
-
-                if (GUI.Button(del, "削除"))
-                {
-                    DropPinRegistry.Remove(entry);
-                    GUIUtility.ExitGUI();
-                }
-
-                // ドラッグ開始
-                if (Event.current.type == EventType.MouseDown && Event.current.button == 0 && handle.Contains(Event.current.mousePosition))
-                {
-                    dragIndex = i;
-                    dragList = new List<DropPinEntry>(list);
-                    GUIUtility.hotControl = id;
-                    Event.current.Use();
+                    EditorGUILayout.LabelField(entry.displayName + "  →  " + entry.memberPath);
+                    if (GUILayout.Button(DropPinLang.T("削除", "Delete"), GUILayout.Width(50)))
+                    {
+                        DropPinRegistry.Remove(entry);
+                        GUIUtility.ExitGUI();
+                    }
                 }
             }
             EditorGUILayout.EndScrollView();
-
-            if (dragIndex >= 0 && GUIUtility.hotControl == id)
-            {
-                var e = Event.current;
-                if (e.type == EventType.MouseDrag)
-                {
-                    // マウスの位置に合わせて、つかんでいる行を入れ替える
-                    var target = Mathf.Clamp(Mathf.FloorToInt((e.mousePosition.y - listTop) / RowHeight), 0, dragList.Count - 1);
-                    if (target != dragIndex)
-                    {
-                        var moving = dragList[dragIndex];
-                        dragList.RemoveAt(dragIndex);
-                        dragList.Insert(target, moving);
-                        dragIndex = target;
-                    }
-                    e.Use();
-                    Repaint();
-                }
-                else if (e.type == EventType.MouseUp)
-                {
-                    var result = dragList;
-                    dragIndex = -1;
-                    dragList = null;
-                    GUIUtility.hotControl = 0;
-                    DropPinRegistry.SaveCustomOrder(result); // 並べ替えたらカスタム順に切り替わる
-                    e.Use();
-                    Repaint();
-                }
-            }
         }
 
         private void StartLearning(EditorWindow w)
@@ -251,7 +194,9 @@ namespace nur_ieren
             var candidates = DropPinRegistry.Collect(w);
             if (candidates.Count == 0)
             {
-                message = "このツールには、アバターを入れられる空欄(GameObject / コンポーネント型)が見つかりませんでした。";
+                message = DropPinLang.T(
+                    "このツールには、アバターを入れられる空欄(GameObject / コンポーネント型)が見つかりませんでした。",
+                    "No field that can hold an avatar (GameObject / component type) was found in this tool.");
                 return;
             }
 
@@ -271,7 +216,7 @@ namespace nur_ieren
             if (target == null)
             {
                 learning = false;
-                message = "ツールのウィンドウが閉じられました。";
+                message = DropPinLang.T("ツールのウィンドウが閉じられました。", "The tool window was closed.");
                 Repaint();
                 return;
             }
@@ -306,8 +251,10 @@ namespace nur_ieren
                 windowType = target.GetType().FullName,
                 memberPath = c.path
             });
-            message = "登録しました: " + displayName + "  →  " + c.path +
-                (DropPinRegistry.UsesDynamicMenus ? "\n右クリックメニューに追加しました。" : "\n(再コンパイル後に右クリックメニューへ反映されます)");
+            message = DropPinLang.T("登録しました: ", "Registered: ") + displayName + "  →  " + c.path +
+                (DropPinRegistry.UsesDynamicMenus
+                    ? DropPinLang.T("\n右クリックメニューに追加しました。", "\nAdded to the right-click menu.")
+                    : DropPinLang.T("\n(再コンパイル後に右クリックメニューへ反映されます)", "\n(Will appear in the right-click menu after recompiling.)"));
             learning = false;
             pending = null;
             Repaint();
