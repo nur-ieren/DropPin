@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,7 +18,7 @@ namespace nur_ieren
             var entry = DropPinRegistry.Load().FirstOrDefault(e => e.windowType == windowType);
             if (entry == null)
             {
-                EditorUtility.DisplayDialog("DropPin", "登録データが見つかりませんでした。", "OK");
+                EditorUtility.DisplayDialog("DropPin", DropPinLang.T("登録データが見つかりませんでした。", "Registration data was not found."), "OK");
                 return;
             }
             DropPinRegistry.Launch(entry, target);
@@ -40,7 +41,7 @@ namespace nur_ieren
         public static void Open()
         {
             var w = GetWindow<DropPinRegisterWindow>("DropPin");
-            w.minSize = new Vector2(400f, 380f);
+            w.minSize = new Vector2(400f, 320f);
             w.RefreshWindows();
         }
 
@@ -245,3 +246,4 @@ namespace nur_ieren
         }
     }
 }
+#endif

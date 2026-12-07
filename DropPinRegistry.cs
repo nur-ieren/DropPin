@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -70,7 +71,8 @@ namespace nur_ieren
     /// </summary>
     public static class DropPinRegistry
     {
-        private const string SavePath = "Assets/nur_ieren/DropPinRegistry.json";
+        private const string SavePath = "Assets/nur_ieren/DropPin/DropPinRegistry.json";
+        private const string OldSavePath = "Assets/nur_ieren/DropPinRegistry.json"; // 旧配置からの引き継ぎ用
         private const BindingFlags Inst = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
 
         #region 保存・読み込み・並べ替え
@@ -86,6 +88,13 @@ namespace nur_ieren
         {
             try
             {
+                // 旧配置(Assets/nur_ieren 直下)の登録データがあれば引き継ぐ
+                if (!File.Exists(SavePath) && File.Exists(OldSavePath))
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(SavePath));
+                    File.Move(OldSavePath, SavePath);
+                    if (File.Exists(OldSavePath + ".meta")) File.Delete(OldSavePath + ".meta");
+                }
                 if (File.Exists(SavePath))
                 {
                     var data = JsonUtility.FromJson<DropPinRegistryData>(File.ReadAllText(SavePath));
@@ -165,7 +174,7 @@ namespace nur_ieren
 
         #region 右クリックメニューの自動生成
 
-        private const string MenuFilePath = "Assets/nur_ieren/DropPinMenus.generated.cs";
+        private const string MenuFilePath = "Assets/nur_ieren/DropPin/DropPinMenus.generated.cs";
 
         [InitializeOnLoadMethod]
         private static void SyncOnLoad()
@@ -282,7 +291,7 @@ namespace nur_ieren
         {
             var sb = new StringBuilder();
             sb.Append("// 自動生成ファイル(DropPin)。直接編集しないでください。\n");
-            sb.Append("using UnityEditor;\n\n");
+            sb.Append("#if UNITY_EDITOR\nusing UnityEditor;\n\n");
             sb.Append("namespace nur_ieren\n{\n");
             sb.Append("    internal static class DropPinGeneratedMenus\n    {\n");
 
@@ -302,10 +311,10 @@ namespace nur_ieren
             {
                 sb.Append("        [MenuItem(\"GameObject/DropPin/" + Esc(DropPinLang.T("＋ ツールを登録...", "+ Register tool...")) + "\", false, -900)]\n");
                 sb.Append("        private static void OpenRegisterFromContext() { DropPinRegisterWindow.Open(); }\n\n");
-                sb.Append("        [MenuItem(\"nur_ieren/" + Esc("DropPin") + "\", false, 0)]\n");
+                sb.Append("        [MenuItem(\"nur_ieren/" + Esc("DropPin") + "\")]\n");
                 sb.Append("        private static void OpenRegisterFromMenu() { DropPinRegisterWindow.Open(); }\n\n");
             }
-            sb.Append("    }\n}\n");
+            sb.Append("    }\n}\n#endif\n");
 
             var text = sb.ToString();
             var old = File.Exists(MenuFilePath) ? File.ReadAllText(MenuFilePath) : null;
@@ -550,3 +559,4 @@ namespace nur_ieren
         #endregion
     }
 }
+#endif
