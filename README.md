@@ -16,15 +16,17 @@ By learning where each tool stores its avatar reference, DropPin lets you launch
 
 ## Installation
 
-Copy the C# files into `Assets/nur_ieren/` in your Unity project.
+Copy the C# files into `Assets/nur_ieren/DropPin` in your Unity project.
 
 ## Usage
 
 1. Open the avatar-related tool you want to register.
 2. Open `nur_ieren > DropPin` from the Unity menu.
-3. Select the tool and click **Start Learning**.
+3. Select the tool, edit the display name if needed, and click **Start learning**.
 4. Drag and drop an avatar into the tool's avatar field.
-5. DropPin detects the changed field and registers the tool.
+5. DropPin detects the changed field and registers the tool. If multiple candidates are found, select the field you dropped the avatar into.
+
+Registering the same tool again overwrites its previous registration.
 
 Once registered, select an avatar in the Hierarchy and use `GameObject > DropPin` to launch the tool with the avatar assigned automatically.
 
@@ -42,4 +44,4 @@ This project is distributed under the [PolyForm Noncommercial License 1.0.0](htt
 - When redistributing this software, you must include a copy of the license terms (or the URL above) and the following `Required Notice` line.
 - This is a source-available license, not an open-source license as defined by the Open Source Initiative (OSI).
 
-`Required Notice: Copyright (c) 2026 vor_ges and nur_ieren`
+`Required Notice: Copyright (C) 2026 vor_ges and nur_ieren`
