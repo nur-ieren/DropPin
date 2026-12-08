@@ -243,8 +243,8 @@ namespace nur_ieren
 
             add.Invoke(null, new object[] { contextPath, "", false, -900, open, always });
             dynamicPaths.Add(contextPath);
-            // 生成スクリプト経路（priorityなし＝1000）と並びを揃えるため、動的登録でも 1000 にする
-            add.Invoke(null, new object[] { menuPath, "", false, 1000, open, always });
+            // nur_ieren メニューをアルファベット順にするための priority（生成スクリプト経路と揃える）
+            add.Invoke(null, new object[] { menuPath, "", false, 1031, open, always });
             dynamicPaths.Add(menuPath);
         }
 
@@ -321,7 +321,7 @@ namespace nur_ieren
             {
                 sb.Append("        [MenuItem(\"GameObject/DropPin/" + Esc(DropPinLang.T("＋ ツールを登録...", "+ Register tool...")) + "\", false, -900)]\n");
                 sb.Append("        private static void OpenRegisterFromContext() { DropPinRegisterWindow.Open(); }\n\n");
-                sb.Append("        [MenuItem(\"nur_ieren/" + Esc("DropPin") + "\")]\n");
+                sb.Append("        [MenuItem(\"nur_ieren/" + Esc("DropPin") + "\", false, 1031)]\n");
                 sb.Append("        private static void OpenRegisterFromMenu() { DropPinRegisterWindow.Open(); }\n\n");
             }
             sb.Append("    }\n}\n#endif\n");
