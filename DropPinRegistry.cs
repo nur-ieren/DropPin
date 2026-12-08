@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+// Unity 6000.0.67f1 / Assets/nur_ieren/DropPin/DropPinRegistry.cs
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -112,8 +113,16 @@ namespace nur_ieren
 
         private static void SaveData(DropPinRegistryData data)
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(SavePath));
-            File.WriteAllText(SavePath, JsonUtility.ToJson(data, true));
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(SavePath));
+                File.WriteAllText(SavePath, JsonUtility.ToJson(data, true));
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[DropPin] 登録データの保存に失敗: " + e.Message);
+                return;
+            }
             SyncMenus(Sorted(data.entries, data.sortMode)); // 右クリックメニューの並びも同じ順にする
         }
 
@@ -234,7 +243,8 @@ namespace nur_ieren
 
             add.Invoke(null, new object[] { contextPath, "", false, -900, open, always });
             dynamicPaths.Add(contextPath);
-            add.Invoke(null, new object[] { menuPath, "", false, 0, open, always });
+            // 生成スクリプト経路（priorityなし＝1000）と並びを揃えるため、動的登録でも 1000 にする
+            add.Invoke(null, new object[] { menuPath, "", false, 1000, open, always });
             dynamicPaths.Add(menuPath);
         }
 

@@ -73,7 +73,9 @@ namespace nur_ieren
         {
             var asm = t.Assembly.GetName().Name;
             if (asm.StartsWith("UnityEditor") || asm.StartsWith("UnityEngine") || asm.StartsWith("Unity.")) return false;
-            return t.Namespace != "nur_ieren";
+            // 除外するのは DropPin 自身の登録ウィンドウだけ。
+            // nur_ieren 名前空間の自作ツール（Armatch / Defaulter / lilTune 等）も登録できるようにする
+            return t != typeof(DropPinRegisterWindow);
         }
 
         private void RefreshWindows()
@@ -119,9 +121,10 @@ namespace nur_ieren
 
             if (learning)
             {
+                string targetName = target != null ? target.titleContent.text : "(closed)";
                 EditorGUILayout.HelpBox(DropPinLang.T(
-                    "学習中: 「" + target.titleContent.text + "」の空欄にアバターをドラッグ&ドロップしてください。",
-                    "Learning: drag & drop the avatar into the field of \"" + target.titleContent.text + "\"."), MessageType.None);
+                    "学習中: 「" + targetName + "」の空欄にアバターをドラッグ&ドロップしてください。",
+                    "Learning: drag & drop the avatar into the field of \"" + targetName + "\"."), MessageType.None);
                 if (GUILayout.Button(DropPinLang.T("キャンセル", "Cancel"))) { learning = false; message = DropPinLang.T("キャンセルしました。", "Cancelled."); }
             }
 
@@ -230,6 +233,15 @@ namespace nur_ieren
 
         private void Register(DropPinCandidate c)
         {
+            if (target == null)
+            {
+                learning = false;
+                pending = null;
+                message = DropPinLang.T("ツールのウィンドウが閉じられました。", "The tool window was closed.");
+                Repaint();
+                return;
+            }
+
             DropPinRegistry.AddOrReplace(new DropPinEntry
             {
                 displayName = string.IsNullOrWhiteSpace(displayName) ? target.GetType().Name : displayName,
