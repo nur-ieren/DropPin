@@ -1,43 +1,26 @@
 # DropPin
 
-A Unity Editor extension that simplifies assigning avatars to multiple avatar-related tools.
-
 [日本語](README.ja.md)
+
+A Unity Editor extension that simplifies assigning avatars to avatar-related tools.
 
 ## Overview
 
-DropPin allows you to register avatar-related tools and automatically assign the currently selected avatar to their avatar fields.
-
-By learning where each tool stores its avatar reference, DropPin lets you launch registered tools directly from the GameObject context menu.
-
-## Requirements
-
-- Unity Editor 6000.0.67f1
-
-## Installation
-
-Copy the C# files into `Assets/nur_ieren/DropPin` in your Unity project.
+- **Unity Version:** 6000.0.67f1
 
 ## Usage
 
-1. Open the avatar-related tool you want to register.
-2. Open `nur_ieren > DropPin` from the Unity menu.
-3. Select the tool, edit the display name if needed, and click **Start learning**.
-4. Drag and drop an avatar into the tool's avatar field.
-5. DropPin detects the changed field and registers the tool. If multiple candidates are found, select the field you dropped the avatar into.
+1. Copy the files in this repository to `Assets/nur_ieren/DropPin` in your Unity project.
+2. Open the avatar-related tool you want to register.
+3. Open `nur_ieren > DropPin` from the Unity menu.
+4. Select the tool, edit the display name if necessary, and click **Start learning**.
+5. Drag and drop an avatar into the avatar field of the target tool.
+6. DropPin detects the changed field and registers the tool. If multiple candidates are found, select the field into which you dropped the avatar.
+7. Select the avatar in the Hierarchy, then launch the tool from `GameObject > DropPin`. The avatar will be assigned automatically.
 
-Registering the same tool again overwrites its previous registration.
+Registering the same tool again overwrites the previous registration.
 
-Once registered, select an avatar in the Hierarchy and use `GameObject > DropPin` to launch the tool with the avatar assigned automatically.
-
-Registered tools are listed at the bottom of the DropPin window. You can sort them by latest registration or by name, and delete registrations from the list.
-
-The interface language can be switched between Japanese and English with the EN/JP toggle at the top right of the window.
-
-### How the avatar is resolved
-
-- If the selected object is inside an avatar (an ancestor has a `VRCAvatarDescriptor`), the avatar root is assigned.
-- If the registered field holds a component type, DropPin searches the selected object and its ancestors, then the avatar root's children, for a matching component.
+Registered tools are listed at the bottom of the DropPin window.
 
 ## Notes
 
