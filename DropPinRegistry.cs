@@ -191,9 +191,28 @@ namespace nur_ieren
             EditorApplication.delayCall += () => SyncMenus(LoadSorted());
         }
 
+        // 生成コードの文字列リテラル用エスケープ。改行等の制御文字が含まれても
+        // 生成コードが壊れないよう、JSON を手編集した場合も含めて全てエスケープする
         private static string Esc(string s)
         {
-            return s.Replace("\\", "\\\\").Replace("\"", "\\\"");
+            if (string.IsNullOrEmpty(s)) return "";
+            var sb = new StringBuilder(s.Length);
+            foreach (var ch in s)
+            {
+                switch (ch)
+                {
+                    case '\\': sb.Append("\\\\"); break;
+                    case '"': sb.Append("\\\""); break;
+                    case '\r': sb.Append("\\r"); break;
+                    case '\n': sb.Append("\\n"); break;
+                    case '\t': sb.Append("\\t"); break;
+                    default:
+                        if (ch < ' ') sb.Append("\\u").Append(((int)ch).ToString("x4"));
+                        else sb.Append(ch);
+                        break;
+                }
+            }
+            return sb.ToString();
         }
 
         // MenuItem のパスで特別な意味を持つ文字(/ % # & _)を無害な文字に置き換える
@@ -202,7 +221,21 @@ namespace nur_ieren
             if (string.IsNullOrWhiteSpace(name)) name = "(no name)";
             foreach (var ch in new[] { '/', '\\', '%', '#', '&', '_' })
                 name = name.Replace(ch, '-');
-            return name.Trim();
+            // 改行等の制御文字もメニューパスに入らないよう置き換える
+            var sb = new StringBuilder(name.Length);
+            foreach (var ch in name) sb.Append(char.IsControl(ch) ? '-' : ch);
+            return sb.ToString().Trim();
+        }
+
+        // 表示名が登録用項目(「＋ ツールを登録...」/ "+ Register tool...")と同名でも
+        // メニューパスが衝突しないよう、重複回避の使用済み集合に登録用ラベルを含める
+        private static HashSet<string> NewUsedLabels()
+        {
+            return new HashSet<string>
+            {
+                MenuLabel("＋ ツールを登録..."),
+                MenuLabel("+ Register tool...")
+            };
         }
 
         /// <summary>動的メニューで追加できていれば true(再コンパイルなし)。</summary>
@@ -266,7 +299,7 @@ namespace nur_ieren
 
                 RemoveDynamic(remove);
 
-                var used = new HashSet<string>();
+                var used = NewUsedLabels();
                 for (int i = 0; i < entries.Count; i++)
                 {
                     var label = MenuLabel(entries[i].displayName);
@@ -305,7 +338,7 @@ namespace nur_ieren
             sb.Append("namespace nur_ieren\n{\n");
             sb.Append("    internal static class DropPinGeneratedMenus\n    {\n");
 
-            var used = new HashSet<string>();
+            var used = NewUsedLabels();
             for (int i = 0; i < entries.Count; i++)
             {
                 var label = MenuLabel(entries[i].displayName);
@@ -327,12 +360,22 @@ namespace nur_ieren
             sb.Append("    }\n}\n#endif\n");
 
             var text = sb.ToString();
-            var old = File.Exists(MenuFilePath) ? File.ReadAllText(MenuFilePath) : null;
-            if (old == text) return; // 変更がなければ再コンパイルを起こさない
+            try
+            {
+                var old = File.Exists(MenuFilePath) ? File.ReadAllText(MenuFilePath) : null;
+                if (old == text) return; // 変更がなければ再コンパイルを起こさない
 
-            Directory.CreateDirectory(Path.GetDirectoryName(MenuFilePath));
-            File.WriteAllText(MenuFilePath, text, new UTF8Encoding(true));
-            AssetDatabase.ImportAsset(MenuFilePath);
+                Directory.CreateDirectory(Path.GetDirectoryName(MenuFilePath));
+                File.WriteAllText(MenuFilePath, text, new UTF8Encoding(true));
+                AssetDatabase.ImportAsset(MenuFilePath);
+            }
+            catch (Exception e)
+            {
+                // 書き込めなくても登録処理全体は中断しない(動的メニューが使える環境では実害なし)
+                Debug.LogWarning(DropPinLang.T(
+                    "[DropPin] メニュー用スクリプトの書き込みに失敗: ",
+                    "[DropPin] Failed to write the menu script: ") + e.Message);
+            }
         }
 
         #endregion

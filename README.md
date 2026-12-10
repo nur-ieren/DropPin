@@ -24,7 +24,7 @@ Registered tools are listed at the bottom of the DropPin window.
 
 ## Notes
 
-- Fields that can hold an avatar are GameObject and component fields (including fields nested up to two levels inside serializable state objects). Tools that store the avatar in other forms cannot be registered.
+- Fields that can hold an avatar are GameObject- and component-typed fields and properties (properties need both a getter and a setter). Fields nested up to two levels inside state objects are also searched; nesting that goes through a property is not searched. State objects are recursed into based on their type (Unity/System types, collections, and delegates are not recursed into). Tools that store the avatar in other forms cannot be registered.
 - Menu items are added dynamically without recompiling when possible. If dynamic menu registration is unavailable in your Unity version, DropPin falls back to generating a menu script, and the menu appears after recompiling.
 
 ## Author

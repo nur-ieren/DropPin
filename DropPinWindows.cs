@@ -242,13 +242,15 @@ namespace nur_ieren
                 return;
             }
 
+            // 表示名が空白の場合はウィンドウ型名で保存されるため、完了メッセージも保存名に合わせる
+            var savedName = string.IsNullOrWhiteSpace(displayName) ? target.GetType().Name : displayName;
             DropPinRegistry.AddOrReplace(new DropPinEntry
             {
-                displayName = string.IsNullOrWhiteSpace(displayName) ? target.GetType().Name : displayName,
+                displayName = savedName,
                 windowType = target.GetType().FullName,
                 memberPath = c.path
             });
-            message = DropPinLang.T("登録しました: ", "Registered: ") + displayName + "  →  " + c.path +
+            message = DropPinLang.T("登録しました: ", "Registered: ") + savedName + "  →  " + c.path +
                 (DropPinRegistry.UsesDynamicMenus
                     ? DropPinLang.T("\n右クリックメニューに追加しました。", "\nAdded to the right-click menu.")
                     : DropPinLang.T("\n(再コンパイル後に右クリックメニューへ反映されます)", "\n(Will appear in the right-click menu after recompiling.)"));
